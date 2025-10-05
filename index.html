@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arabian Night Maze Adventure</title>
+    
+    <style>
+        /* Global Reset - Restore No Scrolling & Center Content */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden; /* Prevents all scrolling */
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh; /* Full viewport height */
+            justify-content: center; /* Vertically center main content */
+            
+            background-image: url('bg.png'); 
+            background-size: cover; 
+            background-repeat: no-repeat;
+            background-attachment: fixed; 
+            background-position: center center;
+            color: #fff; 
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+        
+        /* --- MODAL (POP-UP) STYLES --- */
+        #game-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7); 
+            display: none; /* **FIXED: Ensure modal is hidden on start screen** */
+            justify-content: center;
+            align-items: center;
+            z-index: 200; 
+        }
+        
+        #modal-content {
+            background: linear-gradient(135deg, rgba(30, 0, 70, 0.95), rgba(0, 0, 30, 0.95));
+            border: 5px solid #FFC300; 
+            border-radius: 15px;
+            padding: 40px 60px;
+            text-align: center;
+            box-shadow: 0 0 30px #FFD700; 
+            max-width: 80vw;
+            color: #FFC300;
+        }
+
+        #modal-title {
+            font-size: 5vmin;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px #FFD700;
+        }
+
+        #modal-message {
+            font-size: 2.5vmin;
+            color: #fff;
+            margin-bottom: 30px;
+        }
+
+        #modal-button {
+            padding: 12px 25px;
+            font-size: 2.5vmin;
+            font-weight: bold;
+            color: #000;
+            background: linear-gradient(145deg, #FFC300, #FFD700);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 195, 0, 0.5);
+            transition: transform 0.1s;
+        }
+        #modal-button:hover {
+            transform: translateY(-2px);
+        }
+
+        /* --- START SCREEN STYLES (Perfectly Centered) --- */
+        #start-screen {
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            position: relative; 
+            width: 80vw;
+            max-width: 700px; 
+            min-height: 350px; 
+            padding: 40px;
+            border: 4px solid #FFC300; 
+            background: linear-gradient(135deg, rgba(0, 0, 30, 0.9), rgba(20, 0, 50, 0.9)); 
+            border-radius: 15px;
+            box-shadow: 0 0 40px #FFC300; 
+            text-align: center;
+            overflow: hidden; 
+        }
+
+        #magic-carpet {
+            position: absolute;
+            left: 10px; 
+            top: 50%; 
+            transform: translateY(-50%); 
+            width: 200px; 
+            animation: flyInFromLeft 2s ease-out forwards; 
+            z-index: 1; 
+        }
+
+        #start-screen-content { 
+            position: relative; 
+            z-index: 2;
+            margin-left: 100px; 
+            flex-grow: 1; 
+        }
+
+        #start-screen h2 {
+            font-size: 4vmin; 
+            color: #FFC300;
+            margin-bottom: 20px; 
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px rgba(255, 195, 0, 0.9);
+        }
+        #start-screen p {
+            font-size: 1.8vmin; 
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        #start-button {
+            padding: 15px 30px; 
+            font-size: 2.5vmin; 
+            font-weight: bold;
+            color: #000;
+            background: linear-gradient(145deg, #FFC300, #FFD700); 
+            border: none;
+            border-radius: 10px; 
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(255, 195, 0, 0.6);
+            transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+            margin-top: 15px;
+        }
+
+        #start-button:hover {
+            transform: translateY(-3px) scale(1.03); 
+            box-shadow: 0 8px 25px rgba(255, 195, 0, 0.8);
+            background: linear-gradient(145deg, #FFD700, #FFC300); 
+        }
+
+        @keyframes flyInFromLeft {
+            0% {
+                left: -300px; 
+                opacity: 0;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                left: 10px; 
+                opacity: 1;
+            }
+        }
+
+
+        /* --- GAME CONTAINER STYLES (Centered, Fixed Height) --- */
+        #game-container {
+            display: none; 
+            flex-direction: column;
+            align-items: center;
+            position: relative; 
+            width: 90vw; 
+            max-width: 900px; 
+            max-height: 98vh; 
+            overflow: hidden;
+            padding-top: 20px; 
+        }
+
+        /* FLEX STRUCTURE for placing controls above maze */
+        #maze-and-timer-wrapper {
+            display: flex;
+            flex-direction: column; /* Stacks controls above maze */
+            align-items: center; 
+            gap: 15px; /* Gap between controls and maze */
+            width: 100%;
+            justify-content: flex-start; 
+            flex-grow: 1; 
+        }
+        
+        #maze-container {
+            flex-shrink: 0; 
+            border: 2px solid #FFC300; 
+            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.5); 
+            background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent background */
+            /* BACKGROUND BLUR INCREASED FOR CLARITY */
+            backdrop-filter: blur(10px); 
+            padding: 10px; 
+            border-radius: 8px; 
+        }
+        
+        .info-button {
+            background-color: rgba(255, 195, 0, 0.8);
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 10px; 
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+            transition: background-color 0.2s;
+        }
+        .info-button:hover {
+            background-color: #FFC300;
+        }
+
+        /* HOME BUTTON ALIGNMENT */
+        #timer-wrapper {
+            display: flex;
+            flex-direction: row; 
+            align-items: center; /* Vertically center items */
+            position: relative; 
+            padding: 5px 0;
+            gap: 20px;
+        }
+        
+        #back-button {
+            position: static; 
+            padding: 8px 15px;
+            font-size: 2vmin; 
+        }
+        
+        #timer-display-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #timer-label {
+            font-size: 1.8vmin; 
+            color: #FFD700;
+            margin-bottom: 5px; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #timer {
+            font-size: 4vmin; 
+            color: #000;
+            background: linear-gradient(135deg, #FFC300, #FFD700); 
+            padding: 8px 18px; 
+            border-radius: 8px;
+            border: 3px solid #000;
+            min-width: 100px; 
+            text-align: center;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+            font-weight: bold;
+        }
+
+
+        /* Maze and Object styles (maintained) */
+        #maze {
+            position: relative;
+            background-color: transparent; 
+            overflow: hidden; 
+        }
+        .wall {
+            position: absolute;
+            background-color: #FFC300; 
+        }
+        #player {
+            position: absolute;
+            width: 4.5vmin; 
+            height: 4.5vmin; 
+            font-size: 4.5vmin; 
+            z-index: 10;
+            /* Use 'ease' for snap movement effect */
+            transition: top 0.1s ease, left 0.1s ease, transform 0.1s ease; 
+        }
+        #player.flipped {
+            transform: scaleX(-1);
+        }
+        #finish {
+            position: absolute;
+            width: 4.5vmin; 
+            height: 4.5vmin; 
+            font-size: 4.5vmin; 
+            z-index: 5;
+        }
+        .lamp, .bomb, .genie { 
+            position: absolute;
+            width: 3.5vmin; 
+            height: 3.5vmin; 
+            font-size: 3.5vmin; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 5;
+        }
+        
+        /* DARKNESS OVERLAY - Used for the Genie effect */
+        #darkness-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: black;
+            opacity: 1;
+            z-index: 100; 
+            display: none; 
+            pointer-events: none; /* Allows clicks/events to pass through to the modal below it */
+        }
+
+    </style>
+</head>
+<body>
+    <div id="darkness-overlay"></div>
+
+    <div id="game-modal">
+        <div id="modal-content">
+            <h3 id="modal-title">Message Title</h3>
+            <p id="modal-message">Message Body</p>
+            <button id="modal-button"></button>
+        </div>
+    </div>
+    
+    <div id="start-screen">
+        <img id="magic-carpet" src="carpet.png" alt="Magic Carpet">
+        <div id="start-screen-content">
+            <h2>The Arabian Maze Challenge! 🕌</h2>
+            <p>A hidden Castle awaits the fastest adventurer. Navigate through the mystical maze, but beware of the deadly **Bombs** 💣 and the tricky **Genies** 🧞‍♂️ who might temporarily blind you, *without stopping the clock*!</p>
+            <p>Look out for the **Magic Lamps** 💡 for a sudden burst of speed! You now have **60 seconds** to complete the maze!</p>
+            <p style="color:#ddd; font-weight: bold;">Use your **Arrow Keys** to guide your runner.</p>
+            <button id="start-button" onclick="startGame()">START THE GAME</button>
+        </div>
+    </div>
+
+    <div id="game-container">
+        
+        <div id="maze-and-timer-wrapper">
+            
+            <div id="timer-wrapper">
+                <button id="back-button" class="info-button" onclick="restartGame()">🏠 Home</button>
+                <div id="timer-display-group">
+                    <div id="timer-label">Time Remaining</div>
+                    <div id="timer">60</div>
+                </div>
+            </div>
+
+            <div id="maze-container">
+                <div id="maze">
+                    </div>
+            </div>
+            
+        </div>
+    </div>
+
+
+    <script>
+        const mazeDiv = document.getElementById('maze');
+        const gameContainer = document.getElementById('game-container');
+        const startScreen = document.getElementById('start-screen');
+        
+        const gameModal = document.getElementById('game-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalButton = document.getElementById('modal-button');
+        
+        const timerDisplay = document.getElementById('timer');
+
+        const player = document.createElement('div');
+        player.id = 'player';
+        player.textContent = '🏃🏻‍♂️'; 
+        mazeDiv.appendChild(player);
+        
+        const finish = document.createElement('div');
+        finish.id = 'finish';
+        finish.textContent = '🏰'; 
+        mazeDiv.appendChild(finish);
+        
+        const darknessOverlay = document.getElementById('darkness-overlay'); 
+
+        // --- Maze Configuration ---
+        const MAZE_WIDTH = 15; 
+        const MAZE_HEIGHT = 15; 
+        const BOMB_COUNT = 5; 
+        const GENIE_COUNT = 5; 
+        const LAMP_COUNT = 3; 
+        
+        // TIMING CONFIGURATION
+        const INITIAL_TIME_SECONDS = 60; 
+        const SPEED_BOOST_DURATION_MS = 3000; 
+        const BOOST_SPEED_MULTIPLIER = 2; 
+        const BLACKOUT_DURATION_MS = 5000; 
+        
+        const RELATIVE_WALL_THICKNESS = 0.01; 
+
+        let totalMazeWidth, totalMazeHeight;
+        let CELL_SIZE, WALL_THICKNESS;
+        let MOVEMENT_STEP; 
+
+        let playerX, playerY;
+        let cells = []; 
+        let bombs = []; 
+        let genies = []; 
+        let lamps = []; 
+        let shortestPath = new Set(); 
+
+        let isBlackoutActive = false;
+        let isBoostActive = false;
+        let timerInterval = null; 
+        let genieBlackoutTimeout = null;
+        let hasWon = false; // NEW FLAG to prevent double game-over/win
+
+        // --- MODAL FUNCTIONS ---
+        // This is used for Game Over, Win, and Speed Boost (which pauses the timer)
+        function showModal(title, message, buttonText, buttonAction) {
+            // Only stop timer if it's not a game-ending condition (Win/Loss/Restart) 
+            // and NOT the Genie Blackout modal (which uses the special resumeAfterGenieModal action).
+            if (timerInterval && buttonAction !== restartGame && buttonAction !== youWin && buttonAction !== resumeAfterGenieModal) {
+                clearInterval(timerInterval);
+            }
+            modalTitle.textContent = title;
+            modalMessage.innerHTML = message;
+            modalButton.textContent = buttonText;
+            modalButton.onclick = buttonAction;
+            gameModal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            gameModal.style.display = 'none';
+            // Only restart timer if it was stopped (e.g., for speed boost message)
+            if (timerInterval === null && gameContainer.style.display === 'flex' && !isBlackoutActive && !hasWon) {
+                startTimer();
+            }
+        }
+        
+        // --- Custom Genie Modal Resume Action ---
+        function resumeAfterGenieModal() {
+            // Only close the modal. Blackout/Controls logic is handled by the timeout.
+            gameModal.style.display = 'none';
+            
+            // Re-enable controls only if the blackout is already inactive (i.e., the timeout finished first)
+            if (!isBlackoutActive) {
+                document.addEventListener('keydown', handleKeyPress);
+            }
+        }
+
+        // --- GAME FLOW FUNCTIONS ---
+
+        function startGame() {
+            startScreen.style.display = 'none';
+            gameContainer.style.display = 'flex';
+            
+            generateMaze(); 
+            setTimeout(initializeGame, 100); 
+        }
+
+        function restartGame() {
+            if (timerInterval) clearInterval(timerInterval);
+            if (genieBlackoutTimeout) clearTimeout(genieBlackoutTimeout);
+            timerInterval = null;
+            genieBlackoutTimeout = null;
+            document.removeEventListener('keydown', handleKeyPress); 
+            
+            closeModal();
+            MOVEMENT_STEP = CELL_SIZE; 
+            isBoostActive = false;
+            isBlackoutActive = false;
+            hasWon = false; // Reset the win flag
+            darknessOverlay.style.display = 'none'; 
+            
+            gameContainer.style.display = 'none';
+            startScreen.style.display = 'flex';
+        }
+
+        // Timer Functions
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            
+            let timeRemaining = parseInt(timerDisplay.textContent) || INITIAL_TIME_SECONDS;
+
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                timerDisplay.textContent = timeRemaining;
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    gameOver(true); 
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+             if (timerInterval) clearInterval(timerInterval);
+             timerInterval = null;
+        }
+
+        function gameOver(isTimeout = false) {
+             if (hasWon) return; // **FIXED: Prevent game over if player already won**
+
+            document.removeEventListener('keydown', handleKeyPress); 
+            stopTimer();
+
+            if (isTimeout) {
+                showModal(
+                    "⌛ TIME'S UP! 💔", 
+                    "You ran out of time! Your Arabian adventure ends here.",
+                    "Restart Game",
+                    restartGame
+                );
+            } else {
+                 showModal(
+                    "💥 GAME OVER! 💣", 
+                    "You stumbled upon a deadly trap and hit a bomb!",
+                    "Restart Game",
+                    restartGame
+                );
+            }
+        }
+
+        function youWin() {
+            if (hasWon) return; // Prevent multiple win calls
+            hasWon = true; // **FIXED: Set the win flag**
+
+            document.removeEventListener('keydown', handleKeyPress); 
+            stopTimer();
+            if (genieBlackoutTimeout) clearTimeout(genieBlackoutTimeout);
+            
+            // Ensure no pending blackout effects are visible
+            darknessOverlay.style.display = 'none'; 
+            gameModal.style.display = 'none'; 
+
+            const timeSpent = INITIAL_TIME_SECONDS - parseInt(timerDisplay.textContent);
+
+            showModal(
+                "🎉 CONGRATULATIONS! 🥳", 
+                `You reached the mystical Castle! Your journey took **${timeSpent} seconds**.`,
+                "Play Again",
+                restartGame
+            );
+        }
+
+
+        // Speed Boost Logic
+        function triggerSpeedBoost(lampData) {
+            if (isBoostActive) return; 
+            
+            isBoostActive = true;
+            MOVEMENT_STEP = CELL_SIZE * BOOST_SPEED_MULTIPLIER; 
+            player.style.transitionDuration = '0.05s'; 
+
+            if (lampData && lampData.element) {
+                lampData.element.remove();
+                const index = lamps.indexOf(lampData);
+                if (index > -1) {
+                    lamps.splice(index, 1);
+                }
+            }
+            
+            // Stop the timer, show the modal. Timer will be restarted by closeModal()
+            stopTimer(); 
+            showModal(
+                "✨ WISH GRANTED! ✨", 
+                "Your Magic Lamp gives you a **SPEED BOOST** for " + (SPEED_BOOST_DURATION_MS / 1000) + " seconds! RUN!",
+                "Close",
+                closeModal 
+            );
+
+            setTimeout(() => {
+                MOVEMENT_STEP = CELL_SIZE; 
+                player.style.transitionDuration = '0.1s'; 
+                isBoostActive = false;
+                // Only restart timer if no modal is currently open (and we're not in blackout)
+                if (gameModal.style.display !== 'flex' && !isBlackoutActive && !hasWon) {
+                     startTimer();
+                }
+            }, SPEED_BOOST_DURATION_MS);
+        }
+
+        // Blackout function - MODIFIED to use modal without stopping the timer
+        function triggerBlackout(genieData) {
+            if (isBlackoutActive || hasWon) return; 
+            
+            isBlackoutActive = true;
+            document.removeEventListener('keydown', handleKeyPress);
+            
+            // Remove the Genie element
+            if (genieData && genieData.element) {
+                genieData.element.remove();
+                const index = genies.indexOf(genieData);
+                if (index > -1) {
+                    genies.splice(index, 1);
+                }
+            }
+            
+            darknessOverlay.style.display = 'block'; 
+            
+            // Show modal (does NOT stop the timer)
+            showModal(
+                "🧞‍♂️ WHOOSH! 🧞‍♂️", 
+                `The Genie has made the screen go dark! Movement controls are disabled for **${BLACKOUT_DURATION_MS / 1000} seconds**. The clock keeps running! ⌛`,
+                "Okay", 
+                resumeAfterGenieModal 
+            );
+            
+            // Start the actual blackout timer (game clock continues running separately)
+            genieBlackoutTimeout = setTimeout(() => {
+                // This block runs when the blackout period is over
+                
+                darknessOverlay.style.display = 'none';
+                isBlackoutActive = false;
+                genieBlackoutTimeout = null;
+                
+                // Automatically close the modal if it's still open and we haven't won
+                if (gameModal.style.display === 'flex' && modalButton.textContent === "Okay" && !hasWon) {
+                    gameModal.style.display = 'none';
+                }
+                
+                // Re-enable controls only if we haven't won the game during the blackout
+                if (!hasWon) {
+                    document.addEventListener('keydown', handleKeyPress);
+                }
+            }, BLACKOUT_DURATION_MS);
+        }
+
+        // --- Maze Helper Functions ---
+        function calculateMazeDimensions() {
+            const timerWrapper = document.getElementById('timer-wrapper');
+            const mazeContainer = document.getElementById('maze-container');
+
+            // Calculate vertical space used by non-maze elements
+            const totalNonMazeHeight = (timerWrapper ? timerWrapper.offsetHeight : 0) + 
+                                       (mazeContainer ? parseFloat(getComputedStyle(mazeContainer).paddingTop) + parseFloat(getComputedStyle(mazeContainer).paddingBottom) + 40 : 0); 
+
+            // Calculate max vertical space (95% of viewport height to ensure 5% margin at bottom)
+            const maxVerticalSpace = window.innerHeight * 0.95; 
+            
+            // Available height for the maze content itself
+            const mazeMaxSideVertical = maxVerticalSpace - totalNonMazeHeight;
+
+            // Calculate max horizontal space based on game-container width
+            const gameContainerRect = gameContainer.getBoundingClientRect();
+            const horizontalPadding = parseFloat(getComputedStyle(gameContainer).paddingLeft) + parseFloat(getComputedStyle(gameContainer).paddingRight);
+            const mazeMaxSideHorizontal = gameContainerRect.width - horizontalPadding; 
+
+            let largestPossibleSide = Math.min(mazeMaxSideVertical, mazeMaxSideHorizontal); 
+            
+            // Fallback limits to prevent overflow on small screens
+            largestPossibleSide = Math.min(largestPossibleSide, window.innerWidth * 0.85); 
+
+            totalMazeWidth = largestPossibleSide;
+            totalMazeHeight = largestPossibleSide; 
+
+            WALL_THICKNESS = Math.max(1, Math.floor(totalMazeWidth * RELATIVE_WALL_THICKNESS)); 
+            CELL_SIZE = (totalMazeWidth - WALL_THICKNESS) / MAZE_WIDTH; 
+            
+            CELL_SIZE = Math.floor(CELL_SIZE);
+            WALL_THICKNESS = Math.floor(WALL_THICKNESS);
+            
+            MOVEMENT_STEP = CELL_SIZE; 
+
+
+            totalMazeWidth = MAZE_WIDTH * CELL_SIZE + WALL_THICKNESS;
+            totalMazeHeight = MAZE_HEIGHT * CELL_SIZE + WALL_THICKNESS;
+
+            mazeDiv.style.width = totalMazeWidth + 'px';
+            mazeDiv.style.height = totalMazeHeight + 'px';
+        }
+
+        function generateMaze() {
+            for (let y = 0; y < MAZE_HEIGHT; y++) {
+                cells[y] = [];
+                for (let x = 0; x < MAZE_WIDTH; x++) {
+                    cells[y][x] = {
+                        visited: false,
+                        walls: { top: true, bottom: true, left: true, right: true }
+                    };
+                }
+            }
+            let stack = [];
+            let currentCell = { x: 0, y: 0 }; 
+            cells[currentCell.y][currentCell.x].visited = true;
+            stack.push(currentCell);
+
+            while (stack.length > 0) {
+                let neighbors = getUnvisitedNeighbors(currentCell);
+                if (neighbors.length > 0) {
+                    let nextCell = neighbors[Math.floor(Math.random() * neighbors.length)];
+                    stack.push(currentCell);
+                    removeWall(currentCell, nextCell);
+                    currentCell = nextCell;
+                    cells[currentCell.y][currentCell.x].visited = true;
+                } else {
+                    currentCell = stack.pop();
+                }
+            }
+        }
+        function getUnvisitedNeighbors(cell) {
+            let neighbors = [];
+            const directions = [{ dx: 0, dy: -1 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 1, dy: 0 }];
+            for (const dir of directions) {
+                let nx = cell.x + dir.dx;
+                let ny = cell.y + dir.dy;
+                if (nx >= 0 && nx < MAZE_WIDTH && ny >= 0 && ny < MAZE_HEIGHT && !cells[ny][nx].visited) {
+                    neighbors.push({ x: nx, y: ny });
+                }
+            }
+            return neighbors;
+        }
+
+        function removeWall(cell1, cell2) {
+            if (cell1.x === cell2.x) { 
+                if (cell1.y > cell2.y) { 
+                    cells[cell1.y][cell1.x].walls.top = false;
+                    cells[cell2.y][cell2.x].walls.bottom = false;
+                } else { 
+                    cells[cell1.y][cell1.x].walls.bottom = false;
+                    cells[cell2.y][cell2.x].walls.top = false;
+                }
+            } else { 
+                if (cell1.x > cell2.x) { 
+                    cells[cell1.y][cell1.x].walls.left = false;
+                    cells[cell2.y][cell2.x].walls.right = false;
+                } else { 
+                    cells[cell1.y][cell1.x].walls.right = false;
+                    cells[cell2.y][cell2.x].walls.left = false;
+                }
+            }
+        }
+
+        function renderMaze() {
+            Array.from(mazeDiv.getElementsByClassName('wall')).forEach(wall => wall.remove());
+
+            // Outer Walls
+            createWall(0, 0, totalMazeWidth, WALL_THICKNESS);
+            createWall(0, totalMazeHeight - WALL_THICKNESS, totalMazeWidth, WALL_THICKNESS);
+            createWall(0, 0, WALL_THICKNESS, totalMazeHeight);
+            createWall(totalMazeWidth - WALL_THICKNESS, 0, WALL_THICKNESS, totalMazeHeight);
+
+            // Inner Walls
+            for (let y = 0; y < MAZE_HEIGHT; y++) {
+                for (let x = 0; x < MAZE_WIDTH; x++) {
+                    const cell = cells[y][x];
+                    
+                    const wallX = x * CELL_SIZE + WALL_THICKNESS; 
+                    const wallY = y * CELL_SIZE + WALL_THICKNESS;
+
+                    if (cell.walls.bottom && y < MAZE_HEIGHT - 1) {
+                        createWall(wallX, wallY + CELL_SIZE, CELL_SIZE, WALL_THICKNESS);
+                    }
+                    if (cell.walls.right && x < MAZE_WIDTH - 1) {
+                        createWall(wallX + CELL_SIZE, wallY, WALL_THICKNESS, CELL_SIZE);
+                    }
+                }
+            }
+        }
+
+        function createWall(x, y, width, height) {
+            const wall = document.createElement('div');
+            wall.className = 'wall';
+            wall.style.left = x + 'px';
+            wall.style.top = y + 'px';
+            wall.style.width = width + 'px';
+            wall.style.height = height + 'px';
+            mazeDiv.appendChild(wall);
+        }
+
+        function findShortestPath() {
+            const start = { x: 0, y: 0 };
+            const end = { x: MAZE_WIDTH - 1, y: MAZE_HEIGHT - 1 };
+            const queue = [{ x: start.x, y: start.y, path: [`${start.x},${start.y}`] }];
+            const visited = new Set([`${start.x},${start.y}`]);
+
+            while (queue.length > 0) {
+                const current = queue.shift();
+                
+                if (current.x === end.x && current.y === end.y) {
+                    return new Set(current.path); 
+                }
+
+                const directions = [
+                    { dx: 0, dy: -1, wall: 'top' }, { dx: 0, dy: 1, wall: 'bottom' }, 
+                    { dx: -1, dy: 0, wall: 'left' }, { dx: 1, dy: 0, wall: 'right' }
+                ];
+
+                for (const dir of directions) {
+                    const nx = current.x + dir.dx;
+                    const ny = current.y + dir.dy;
+                    const nextKey = `${nx},${ny}`;
+                    
+                    if (nx >= 0 && nx < MAZE_WIDTH && ny >= 0 && ny < MAZE_HEIGHT) {
+                        if (!cells[current.y][current.x].walls[dir.wall]) {
+                            if (!visited.has(nextKey)) {
+                                visited.add(nextKey);
+                                queue.push({ x: nx, y: ny, path: [...current.path, nextKey] });
+                            }
+                        }
+                    }
+                }
+            }
+            return new Set();
+        }
+
+
+        /**
+         * Helper function to place interactive objects.
+         */
+        function placeInteractiveObjects(count, className, emoji, storageArray, pathStrategy = 'avoid') {
+            Array.from(mazeDiv.getElementsByClassName(className)).forEach(b => b.remove());
+            storageArray.length = 0; 
+
+            let possibleCoords = [];
+            for (let y = 0; y < MAZE_HEIGHT; y++) {
+                for (let x = 0; x < MAZE_WIDTH; x++) {
+                    const key = `${x},${y}`;
+                    const isStartOrEnd = (x === 0 && y === 0) || (x === MAZE_WIDTH - 1 && y === MAZE_HEIGHT - 1);
+                    const isOnPath = shortestPath.has(key);
+
+                    if (!isStartOrEnd) {
+                        let shouldInclude = false;
+                        
+                        if (pathStrategy === 'avoid' && !isOnPath) {
+                            shouldInclude = true;
+                        } else if (pathStrategy === 'require' && isOnPath) {
+                            shouldInclude = true;
+                        } else if (pathStrategy === 'any') {
+                            shouldInclude = true;
+                        }
+                        
+                        if (shouldInclude) {
+                            possibleCoords.push({ x, y });
+                        }
+                    }
+                }
+            }
+
+            const existingCoords = [...bombs, ...genies, ...lamps].map(obj => ({ x: obj.cellX, y: obj.cellY }));
+            
+            // Filter out coordinates already occupied by other objects
+            possibleCoords = possibleCoords.filter(coord => 
+                !existingCoords.some(existing => existing.x === coord.x && existing.y === coord.y)
+            );
+
+            // Special logic to ensure AT LEAST 2 genies are on the path if the path is long enough
+            const pathCoords = Array.from(shortestPath).map(key => {
+                const parts = key.split(',');
+                return { x: parseInt(parts[0]), y: parseInt(parts[1]) };
+            }).filter(coord => !(coord.x === 0 && coord.y === 0) && !(coord.x === MAZE_WIDTH - 1 && coord.y === MAZE_HEIGHT - 1));
+
+            let pathGenieCount = 0;
+
+            if (className === 'genie' && pathCoords.length >= 2) {
+                // To ensure at least 2 genies on the path, we iterate through pathCoords and try to place them.
+                let geniesPlacedOnPath = 0;
+                let shuffledPathCoords = [...pathCoords].sort(() => 0.5 - Math.random()); // Randomize path coords
+
+                for (const coord of shuffledPathCoords) {
+                    if (geniesPlacedOnPath < 2 && !storageArray.some(obj => obj.cellX === coord.x && obj.cellY === coord.y)) {
+                        
+                        // Remove this coordinate from the general pool so it isn't placed twice
+                        const generalIndex = possibleCoords.findIndex(p => p.x === coord.x && p.y === coord.y);
+                        if (generalIndex > -1) {
+                            possibleCoords.splice(generalIndex, 1);
+                        }
+                        placeObject(coord, className, emoji, storageArray);
+                        geniesPlacedOnPath++;
+                    }
+                }
+                pathGenieCount = geniesPlacedOnPath;
+            }
+            
+            // Place remaining objects from the general pool
+            const remainingCount = count - storageArray.length;
+
+            for (let i = 0; i < remainingCount && possibleCoords.length > 0; i++) {
+                const randomIndex = Math.floor(Math.random() * possibleCoords.length);
+                const coord = possibleCoords.splice(randomIndex, 1)[0]; 
+
+                placeObject(coord, className, emoji, storageArray);
+            }
+        }
+        
+        // Internal function to handle the creation and styling of the object element
+        function placeObject(coord, className, emoji, storageArray) {
+            const obj = document.createElement('div');
+            obj.className = className;
+            obj.textContent = emoji;
+            
+            mazeDiv.appendChild(obj);
+            
+            const objWidth = CELL_SIZE * 0.7; 
+            const objHeight = CELL_SIZE * 0.7;
+            
+            // Calculate position based on cell center for grid-alignment
+            const objX = coord.x * CELL_SIZE + WALL_THICKNESS + (CELL_SIZE - objWidth) / 2;
+            const objY = coord.y * CELL_SIZE + WALL_THICKNESS + (CELL_SIZE - objHeight) / 2;
+            
+            obj.style.left = objX + 'px';
+            obj.style.top = objY + 'px';
+            
+            storageArray.push({ 
+                element: obj, 
+                x: objX, 
+                y: objY,
+                cellX: coord.x, 
+                cellY: coord.y
+            });
+        }
+
+
+        // --- Game Initialization ---
+        function initializeGame() {
+            document.removeEventListener('keydown', handleKeyPress); 
+            stopTimer(); 
+            if (genieBlackoutTimeout) clearTimeout(genieBlackoutTimeout);
+            genieBlackoutTimeout = null;
+            isBlackoutActive = false;
+            isBoostActive = false; 
+            hasWon = false; // **FIXED: Reset the win flag on game initialization**
+            player.style.transitionDuration = '0.1s'; 
+            darknessOverlay.style.display = 'none';
+            
+            // Recalculate dimensions on start/resize
+            calculateMazeDimensions();
+            renderMaze();
+
+            // Must calculate shortest path before placing objects
+            shortestPath = findShortestPath();
+            
+            // Get player/finish size AFTER maze dimensions are set and elements have rendered
+            const playerWidth = player.offsetWidth; 
+            const playerHeight = player.offsetHeight;
+            
+            // Player starts in cell 0,0, centered
+            playerX = WALL_THICKNESS + (CELL_SIZE - playerWidth) / 2;
+            playerY = WALL_THICKNESS + (CELL_SIZE - playerHeight) / 2; 
+            
+            player.style.left = playerX + 'px';
+            player.style.top = playerY + 'px';
+            player.classList.add('flipped'); 
+            
+            // Finish is in cell MAZE_WIDTH-1, MAZE_HEIGHT-1 centered
+            const finishWidth = finish.offsetWidth;
+            const finishHeight = finish.offsetHeight;
+            const finishX = (MAZE_WIDTH - 1) * CELL_SIZE + WALL_THICKNESS + (CELL_SIZE - finishWidth) / 2;
+            const finishY = (MAZE_HEIGHT - 1) * CELL_SIZE + WALL_THICKNESS + (CELL_SIZE - finishHeight) / 2; 
+            finish.style.left = finishX + 'px';
+            finish.style.top = finishY + 'px';
+
+            // Reset initial timer display
+            timerDisplay.textContent = INITIAL_TIME_SECONDS;
+
+            // Bomb and Lamp objects avoid the shortest path
+            bombs = []; 
+            lamps = []; 
+            genies = []; 
+
+            placeInteractiveObjects(BOMB_COUNT, 'bomb', '💣', bombs, 'avoid'); 
+            placeInteractiveObjects(LAMP_COUNT, 'lamp', '💡', lamps, 'avoid'); 
+            
+            // Genie objects prioritize the shortest path
+            placeInteractiveObjects(GENIE_COUNT, 'genie', '🧞‍♂️', genies, 'any'); 
+            
+            document.addEventListener('keydown', handleKeyPress);
+            window.addEventListener('resize', initializeGame); 
+            
+            startTimer();
+        }
+
+        /**
+         * Checks the maze structure to see if a wall exists between two cells.
+         */
+        function isMoveBlockedByWall(currentCellX, currentCellY, direction) {
+            if (currentCellX < 0 || currentCellX >= MAZE_WIDTH || currentCellY < 0 || currentCellY >= MAZE_HEIGHT) {
+                return true; 
+            }
+
+            const cell = cells[currentCellY][currentCellX];
+
+            switch (direction) {
+                case 'up':
+                    return cell.walls.top;
+                case 'down':
+                    return cell.walls.bottom;
+                case 'left':
+                    return cell.walls.left;
+                case 'right':
+                    return cell.walls.right;
+                default:
+                    return true;
+            }
+        }
+        
+        /**
+         * Calculates the player's current grid cell coordinates.
+         */
+        function getCurrentCell() {
+            const playerWidth = player.offsetWidth; 
+            // Calculate the position of the top-left corner of the cell the player's center is in
+            const cellX = Math.floor( (playerX + playerWidth / 2 - WALL_THICKNESS) / CELL_SIZE );
+            const cellY = Math.floor( (playerY + playerWidth / 2 - WALL_THICKNESS) / CELL_SIZE );
+            return { x: cellX, y: cellY };
+        }
+
+
+        /**
+         * Moves the player one cell in the given direction if no wall exists.
+         */
+        function movePlayer(direction) {
+            if (hasWon) return; // Ignore input if game is won
+
+            const currentCell = getCurrentCell();
+            let newX = playerX;
+            let newY = playerY;
+            let targetCellX = currentCell.x;
+            let targetCellY = currentCell.y;
+            
+            let isBlocked = false;
+
+            switch (direction) {
+                case 'up':
+                    if (!isMoveBlockedByWall(currentCell.x, currentCell.y, 'up')) {
+                        newY -= MOVEMENT_STEP;
+                        targetCellY--;
+                    } else {
+                        isBlocked = true;
+                    }
+                    break;
+                case 'down':
+                    if (!isMoveBlockedByWall(currentCell.x, currentCell.y, 'down')) {
+                        newY += MOVEMENT_STEP;
+                        targetCellY++;
+                    } else {
+                        isBlocked = true;
+                    }
+                    break;
+                case 'left':
+                    player.classList.remove('flipped');
+                    if (!isMoveBlockedByWall(currentCell.x, currentCell.y, 'left')) {
+                        newX -= MOVEMENT_STEP;
+                        targetCellX--;
+                    } else {
+                        isBlocked = true;
+                    }
+                    break;
+                case 'right':
+                    player.classList.add('flipped');
+                    if (!isMoveBlockedByWall(currentCell.x, currentCell.y, 'right')) {
+                        newX += MOVEMENT_STEP;
+                        targetCellX++;
+                    } else {
+                        isBlocked = true;
+                    }
+                    break;
+            }
+
+            if (!isBlocked) {
+                // Update player position
+                playerX = newX;
+                playerY = newY;
+                player.style.left = playerX + 'px';
+                player.style.top = playerY + 'px';
+
+                // Check for interactions at the new position
+                const collision = checkCollision(playerX, playerY, targetCellX, targetCellY);
+
+                if (collision.type === 'bomb') {
+                    gameOver(false); // Game Over (not timeout)
+                } else if (collision.type === 'genie') {
+                    triggerBlackout(collision.data);
+                } else if (collision.type === 'lamp') {
+                    triggerSpeedBoost(collision.data);
+                }
+            }
+
+            // Always check win condition after a potential move
+            checkWinCondition();
+        }
+
+        // --- Keyboard Handler ---
+        function handleKeyPress(event) {
+            if (isBlackoutActive || hasWon) return; // Ignore input if blackout or won
+
+            switch (event.key) {
+                case 'ArrowUp':
+                    movePlayer('up');
+                    break;
+                case 'ArrowDown':
+                    movePlayer('down');
+                    break;
+                case 'ArrowLeft':
+                    movePlayer('left');
+                    break;
+                case 'ArrowRight':
+                    movePlayer('right');
+                    break;
+                default:
+                    return; 
+            }
+            event.preventDefault(); 
+        }
+
+        // --- Win Condition ---
+        function checkWinCondition() {
+            if (hasWon) return; 
+            
+            const currentCell = getCurrentCell();
+            
+            // Check if player is in the final cell
+            if (currentCell.x === MAZE_WIDTH - 1 && currentCell.y === MAZE_HEIGHT - 1) {
+                 // Double check pixel proximity for safety
+                const playerRect = player.getBoundingClientRect();
+                const finishRect = finish.getBoundingClientRect();
+
+                // Simple overlap check
+                if (playerRect.left < finishRect.right &&
+                    playerRect.right > finishRect.left &&
+                    playerRect.top < finishRect.bottom &&
+                    playerRect.bottom > finishRect.top) {
+                    youWin();
+                }
+            }
+        }
+        
+        // --- Collision Detection ---
+        function checkCollision(x, y, cellX, cellY) {
+            // Check for Bomb/Genie/Lamp in the **target cell**
+            
+            const interactiveObjects = [...bombs, ...genies, ...lamps];
+            for (const objData of interactiveObjects) {
+                if (objData.cellX === cellX && objData.cellY === cellY) {
+                    return { type: objData.element.className, data: objData }; 
+                }
+            }
+
+            return { type: null }; 
+        }
+
+
+        // Start event listeners only after document is fully loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            // Recalculate dimensions on window resize to keep maze visible
+            window.addEventListener('resize', initializeGame);
+        });
+        
+    </script>
+</body>
+</html>
